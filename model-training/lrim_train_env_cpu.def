@@ -1,0 +1,76 @@
+Bootstrap: docker
+From: ubuntu:20.04
+
+%labels
+    Maintainer Joel Mathys
+    Version 1.0
+    Description Ubuntu 20.04 CPU-only with Python packages for LRIM training
+
+%post
+    TZ=Europe/Berlin
+    ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+    echo "LC_ALL=en_US.UTF-8" >> /etc/environment
+
+    # Update and install some basic utilities
+    apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        wget \
+        curl \
+        git \
+        ca-certificates \
+        software-properties-common \
+        zip \
+        unzip \
+        && rm -rf /var/lib/apt/lists/*
+
+    # Add deadsnakes PPA and install Python 3.9
+    add-apt-repository ppa:deadsnakes/ppa && apt-get update && apt-get install -y --no-install-recommends \
+        python3.9 \
+        python3.9-dev \
+        python3.9-distutils \
+        && rm -rf /var/lib/apt/lists/*
+
+    # Install pip for Python 3.9
+    wget https://bootstrap.pypa.io/get-pip.py
+    python3.9 get-pip.py && rm get-pip.py
+
+    # Upgrade pip and install necessary Python packages
+    python3.9 -m pip install --upgrade pip
+
+    # Start with custom installation, up to this point should have the python3.9 stuff
+
+    # ============================================================
+
+    pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+    pip install pyg_lib==0.4.0 torch_scatter==2.1.2 torch_sparse==0.6.18 torch_cluster==1.6.3 torch_spline_conv==1.2.2 -f https://data.pyg.org/whl/torch-2.5.0+cpu.html
+
+    pip install torch_geometric==2.6.1
+
+    pip install lightning==2.5.0
+
+    pip install openbabel-wheel==3.1.1.22 fsspec==2024.6.1 rdkit==2025.3.2
+    pip install yacs==0.1.8 torchmetrics==1.7.1 performer-pytorch==1.1.4 tensorboardX==2.6.2.2 ogb==1.3.6 wandb==0.19.11
+
+    # additional installs from grit
+    pip install torch_ppr==0.0.8 attrdict==2.0.1 opt_einsum==3.4.0 graphgym==0.4.0 setuptools==59.5.0 loguru==0.7.3
+
+
+    pip install huggingface_hub==0.26.2
+
+%environment
+    # Set environment variables
+    export LC_ALL=en_US.UTF-8
+
+%runscript
+    # This script will be executed when the container runs
+    echo "Welcome to your Ubuntu 20.04 CPU-only container!"
+    exec "$@"
+
+%test
+    # Run some tests to ensure everything is set up correctly
+    python3.9 -c "import torch, pytorch_lightning as pl, torch_geometric as tg, sys; print(f'PyTorch: {torch.__version__}, PyTorch Lightning: {pl.__version__}, PyTorch Geometric: {tg.__version__}, Python: {sys.version}'); print('CUDA available:', torch.cuda.is_available()); print('All packages are installed successfully.')"
+
+
+# USAGE
+# apptainer build lrim_train_env_cpu.sif lrim_train_env_cpu.def
+# apptainer exec -B /path/to/data:/mnt/data lrim_train_env_cpu.sif /bin/bash

@@ -1,0 +1,22 @@
+Bootstrap: docker
+From: python:3.10-slim
+
+%post
+    # update pip
+    python3 -m pip install --upgrade pip setuptools wheel
+    # Install PyTorch 2.6.0 (CPU version)
+    python3 -m pip install torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+    # Install PyTorch Geometric (CPU version for torch 2.6.0)
+    python3 -m pip install pyg_lib torch_scatter torch_sparse torch_cluster torch_spline_conv -f https://data.pyg.org/whl/torch-2.6.0+cpu.html
+    python3 -m pip install torch_geometric==2.6.0
+
+    # Install HuggingFace Hub
+    python3 -m pip install huggingface-hub==0.26.2
+
+    # Install TorchMetrics
+    python3 -m pip install torchmetrics==1.6.0
+
+%runscript
+    # Run from /workspace (expects files to be bind-mounted)
+    cd /workspace
+    python3 train.py "$@"

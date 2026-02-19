@@ -1,0 +1,53 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+%files
+    # Copy C++ source file into the container
+    2d_ising_cluster.cpp /opt/2d_ising_cluster.cpp
+    # Copy Python script for data processing
+    read_lrim.py /opt/read_lrim.py
+
+%post
+    apt-get update
+    apt-get install -y build-essential wget g++
+    
+    apt-get install -y libfftw3-dev libgflags-dev libgsl-dev
+
+    # Python 3.10 installation
+    apt-get install -y software-properties-common
+    add-apt-repository -y ppa:deadsnakes/ppa
+    apt-get update
+    apt-get install -y python3.10 python3.10-dev python3.10-distutils python3.10-venv
+    
+    # Make Python 3.10 the default
+    update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.10 1
+    update-alternatives --set python3 /usr/bin/python3.10
+    
+    # Install pip for Python 3.10
+    wget https://bootstrap.pypa.io/get-pip.py
+    python3 get-pip.py
+    rm get-pip.py
+    
+    # Install PyTorch (CPU version) as specified
+    pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+    
+    # Install torch-geometric and dependencies
+    pip3 install torch-scatter torch-sparse torch-cluster torch-spline-conv torch-geometric -f https://data.pyg.org/whl/torch-2.7.0+cpu.html
+
+    # Download npy.hpp header file for C++ numpy support
+    cd /opt
+    wget https://raw.githubusercontent.com/llohse/libnpy/master/include/npy.hpp
+
+    # Compile the C++ program
+    #g++ -O3 2d_ising_cluster.cpp -o ising_sim -lfftw3 -lgflags -lgsl -march=native -I/opt
+
+    g++ -O3 -march=x86-64-v2 -mtune=generic -I/opt 2d_ising_cluster.cpp -o /opt/ising_sim -lfftw3 -lgflags -lgsl
+
+    # Clean up to reduce image size
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
+
+%environment
+    export LC_ALL=C
+    export PYTHONPATH=$PYTHONPATH:/usr/local/lib/python3.10/dist-packages
+    export PATH=$PATH:/opt

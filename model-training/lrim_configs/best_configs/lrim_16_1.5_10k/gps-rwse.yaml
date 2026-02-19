@@ -1,0 +1,82 @@
+out_dir: results
+metric_best: logmse
+metric_agg: argmin
+tensorboard_each_run: true
+accelerator: cuda:0
+num_workers: 1
+mlflow:
+  use: false
+  project: project
+  name: project-name
+wandb:
+  use: true
+  project: lrim-iclr
+  name: lrim-gps-rw
+  entity: ijorl
+dataset:
+  pe_transform_on_the_fly: false
+  format: PyG-LRIM
+  name: lrim_16_1.5_10k
+  task: graph
+  task_type: regression
+  transductive: false
+  node_encoder: true
+  node_encoder_name: LinearNode+RWSE
+  node_encoder_bn: false
+  edge_encoder: false
+  edge_encoder_name: LinearEdge
+  edge_encoder_bn: false
+posenc_LapPE:
+  enable: false
+  eigen:
+    laplacian_norm: none
+    eigvec_norm: L2
+    max_freqs: 10
+  model: DeepSet
+  dim_pe: 16
+  layers: 2
+  raw_norm_type: none
+posenc_RWSE:
+  enable: true
+  kernel:
+    times_func: range(1,21)
+  model: Linear
+  dim_pe: 28
+  raw_norm_type: BatchNorm
+train:
+  mode: custom
+  batch_size: 64
+  eval_period: 1
+  ckpt_period: 100
+model:
+  type: GPSModel
+  loss_fun: mse
+gt:
+  layer_type: CustomGatedGCN+Transformer
+  layers: 16
+  n_heads: 4
+  dim_hidden: 64
+  dropout: 0.1
+  attn_dropout: 0.5
+  layer_norm: true
+  batch_norm: false
+gnn:
+  head: inductive_node
+  layers_pre_mp: 0
+  layers_post_mp: 2
+  dim_inner: 64
+  batchnorm: true
+  l2norm: false
+  act: relu
+  dropout: 0.1
+  normalize_adj: false
+optim:
+  clip_grad_norm: true
+  optimizer: adamW
+  weight_decay: 1e-5
+  base_lr: 0.001
+  max_epoch: 2000
+  scheduler: cosine_with_warmup
+  num_warmup_epochs: 5
+  early_stop_by_perf: true
+  patience: 200
